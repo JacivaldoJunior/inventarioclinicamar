@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinicamar - Gestão Patrimonial e Documental</title>
+  
+  <!-- Font Awesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Supabase JS Client CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Configuração Supabase (inline) -->
+  <script>
+    const SUPABASE_URL = 'https://lhhthbuhwfftvnxqufib.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxoaHRoYnVod2ZmdHZueHF1ZmliIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1MTE1MjYsImV4cCI6MjEwMTA4NzUyNn0.GXJKUD2VEsWavwqPLDmRxKhOAOuVWEY33rL1kviEkAs';
+
+    window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    window.isSupabaseConfigured = function() { return true; };
+    console.log('Supabase conectado: ' + SUPABASE_URL);
+  </script>
+
+  <style>
+    /* ============================================================
+       ESTILOS GERAIS E VARIÁVEIS DE DESIGN
+       ============================================================ */
+    :root {
+      --primary: #7A1848;        /* Bordô / Vinho escuro */
+      --primary-dark: #5A1135;
+      --primary-light: #F9EDF3;
+      --secondary: #8BB8E8;      /* Azul claro */
+      --secondary-dark: #5A8EC0;
+      --secondary-light: #EBF4FC;
+      
+      --bg-main: #F4F6F9;
+      --bg-card: #FFFFFF;
+      --text-dark: #1E293B;
+      --text-muted: #64748B;
+      --border-color: #E2E8F0;
+      
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --danger-border: #FCA5A5;
+      
+      --warning: #EA580C;
+      --warning-bg: #FFEDD5;
+      --warning-border: #FDBA74;
+
+      --caution: #D97706;
+      --caution-bg: #FEF3C7;
+      --caution-border: #FDE68A;
+
+      --success: #16A34A;
+      --success-bg: #DCFCE7;
+      --success-border: #86EFAC;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-dark);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       SIDEBAR & NAVEGAÇÃO
+       ============================================================ */
+    .sidebar {
+      width: 260px;
+      background-color: #2D0A1A;
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 100;
+      transition: all 0.3s ease;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.15);
+    }
+
+    .sidebar-brand {
+      padding: 24px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      color: #FFF;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-text h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #FFFFFF;
+    }
+
+    .brand-text p {
+      font-size: 0.72rem;
+      color: #A0AEC0;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      padding: 20px 12px;
+      flex-grow: 1;
+    }
+
+    .sidebar-menu li {
+      margin-bottom: 6px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      color: #CBD5E1;
+      text-decoration: none;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .sidebar-link:hover {
+      background-color: rgba(255,255,255,0.08);
+      color: #FFFFFF;
+    }
+
+    .sidebar-link.active {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(122, 24, 72, 0.4);
+    }
+
+    .sidebar-link i {
+      font-size: 1.1rem;
+      width: 22px;
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      padding: 16px 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.8rem;
+    }
+
+    .storage-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.06);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .storage-badge:hover {
+      background: rgba(255,255,255,0.12);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .status-dot.local { background-color: #F59E0B; }
+    .status-dot.supabase { background-color: #10B981; }
+
+    /* ============================================================
+       CONTEÚDO PRINCIPAL & HEADER
+       ============================================================ */
+    .main-wrapper {
+      margin-left: 260px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .header {
+      height: 70px;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-title h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .global-alert-banner {
+      background: linear-gradient(90deg, #FEF2F2, #FFF7ED);
+      border-bottom: 1px solid var(--danger-border);
+      padding: 10px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: #991B1B;
+    }
+
+    .global-alert-banner.hidden {
+      display: none;
+    }
+
+    .content-container {
+      padding: 28px 32px;
+      flex: 1;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       COMPONENTES DE UI (BUTTONS, CARDS, BADGES, TABLES, MODALS)
+       ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background-color: var(--secondary);
+      color: #FFFFFF;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--secondary-dark);
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      border-color: var(--border-color);
+      color: var(--text-dark);
+    }
+
+    .btn-outline:hover {
+      background-color: #F1F5F9;
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .btn-danger:hover {
+      background-color: #B91C1C;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* CARDS KPI */
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .kpi-info p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .kpi-info h3 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .kpi-info span {
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .kpi-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+    }
+
+    .kpi-icon.primary { background: var(--primary-light); color: var(--primary); }
+    .kpi-icon.secondary { background: var(--secondary-light); color: var(--secondary); }
+    .kpi-icon.danger { background: var(--danger-bg); color: var(--danger); }
+    .kpi-icon.success { background: var(--success-bg); color: var(--success); }
+
+    /* PAINEL DE ALERTAS TOP (MODULO DOCUMENTOS) */
+    .alert-panel {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border-left: 5px solid var(--danger);
+      padding: 20px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .alert-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .alert-panel-header h3 {
+      font-size: 1.05rem;
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alert-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .alert-mini-card {
+      background: #FAFAFA;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .alert-mini-card.vencido { border-left: 4px solid var(--danger); background: var(--danger-bg); }
+    .alert-mini-card.critico { border-left: 4px solid var(--warning); background: var(--warning-bg); }
+
+    /* TABELAS E FILTROS */
+    .card-table-container {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+
+    .table-toolbar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #FAFAFA;
+    }
+
+    .filters-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .search-input {
+      position: relative;
+      min-width: 220px;
+    }
+
+    .search-input i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .form-control {
+      padding: 8px 12px 8px 34px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--secondary);
+    }
+
+    .select-control {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      outline: none;
+      background-color: #FFFFFF;
+      color: var(--text-dark);
+      cursor: pointer;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .custom-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    .custom-table th {
+      background-color: #F8FAFC;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-color);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.5px;
+    }
+
+    .custom-table td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+      color: var(--text-dark);
+    }
+
+    .custom-table tbody tr:nth-child(even) {
+      background-color: #FBFDFE;
+    }
+
+    .custom-table tbody tr:hover {
+      background-color: #F1F5F9;
+    }
+
+    /* BADGES DE STATUS */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-vencido { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+    .badge-critico { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .badge-atencao { background: var(--caution-bg); color: var(--caution); border: 1px solid var(--caution-border); }
+    .badge-regular { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+
+    .badge-ativo { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+    .badge-manutencao { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .badge-baixado { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
+
+    /* CHARTS CONTAINER */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chart-card h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* MODAIS */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-container {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(20px);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-backdrop.active .modal-container {
+      transform: translateY(0);
+    }
+
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-close {
+      background: transparent;
+      border: none;
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full-width {
+      grid-column: span 2;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .form-input {
+      padding: 9px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary);
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      background-color: #FAFAFA;
+    }
+
+    /* ETIQUETA ZEBRA PREVIEW NO MODAL */
+    .zebra-preview-box {
+      border: 2px dashed #CBD5E1;
+      border-radius: var(--radius-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #F8FAFC;
+      margin: 10px 0;
+    }
+
+    /* ETIQUETA ZEBRA IMPRESSÃO REAL (5cm x 3cm) */
+    .zebra-label-card {
+      width: 50mm;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      height: 30mm;
+      background: #FFFFFF;
+      border: 1px solid #000000;
+      padding: 1.5mm;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .zebra-brand-title {
+      font-size: 8pt;
+      font-weight: bold;
+      color: #000;
+      text-transform: uppercase;
+      border-bottom: 0.5pt solid #000;
+      width: 100%;
+      padding-bottom: 1px;
+      line-height: 1.1;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .zebra-body {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      flex-grow: 1;
+      gap: 1mm;
+      padding-top: 1mm;
+    }
+
+    .zebra-qr-container {
+      width: 20mm;
+      height: 20mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .zebra-qr-container img {
+      width: 100% !important;
+      height: 100% !important;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .zebra-info {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.5mm;
+      min-width: 0;
+    }
+
+    .zebra-info-row {
+      font-size: 6pt;
+      color: #000;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .zebra-info-row strong {
+      font-size: 6pt;
+      font-weight: bold;
+    }
+
+    .zebra-info-code {
+      font-size: 8pt;
+      font-weight: bold;
+      color: #000;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .zebra-asset-code {
+      font-size: 7.5pt;
+      font-weight: bold;
+      color: #000;
+      line-height: 1;
+    }
+
+    .zebra-asset-name {
+      font-size: 6pt;
+      color: #000;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 46mm;
+      line-height: 1.1;
+    }
+
+    /* ELEMENTO OCULTO DENTRO DA TELA PARA IMPRESSÃO ZEBRA */
+    #zebra-print-area {
+      display: none;
+    }
+
+    /* ============================================================
+       REGRAS CSS MEDIA PRINT PARA IMPRESSÃO DA ETIQUETA ZEBRA 5cm x 3cm
+       ============================================================ */
+    @media print {
+      @page {
+        size: 50mm 30mm;
+        margin: 0mm;
+      }
+
+      body * {
+        visibility: hidden !important;
+      }
+
+      #zebra-print-area, #zebra-print-area * {
+        visibility: visible !important;
+      }
+
+      #zebra-print-area {
+        display: block !important;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 50mm !important;
+        height: 30mm !important;
+        margin: 0 !important;
+        padding: 1.5mm !important;
+        box-sizing: border-box !important;
+        background: #FFFFFF !important;
+      }
+
+      .zebra-label-card {
+        border: none !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+    }
+
+    /* RESPONSIVIDADE */
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 70px;
+      }
+      .sidebar-brand .brand-text, .sidebar-link span, .sidebar-footer span {
+        display: none;
+      }
+      .sidebar-brand {
+        justify-content: center;
+        padding: 16px 0;
+      }
+      .main-wrapper {
+        margin-left: 70px;
+      }
+      .header {
+        padding: 0 16px;
+      }
+      .content-container {
+        padding: 16px;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-group.full-width {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR LATERAL -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-hospital-user"></i>
+      </div>
+      <div class="brand-text">
+        <h1>CLINICAMAR</h1>
+        <p>Clínica & Laboratório</p>
+      </div>
+    </div>
+
+    <ul class="sidebar-menu">
+      <li>
+        <a href="#dashboard" class="sidebar-link active" onclick="switchTab('dashboard')">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li>
+        <a href="#patrimonio" class="sidebar-link" onclick="switchTab('patrimonio')">
+          <i class="fa-solid fa-boxes-stacked"></i>
+          <span>Inventário</span>
+        </a>
+      </li>
+      <li>
+        <a href="#documentos" class="sidebar-link" onclick="switchTab('documentos')">
+          <i class="fa-solid fa-file-contract"></i>
+          <span>Documentos</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="storage-badge" onclick="openStorageModal()" title="Clique para detalhes do armazenamento">
+        <div>
+          <span class="status-dot local" id="storage-dot"></span>
+          <span id="storage-mode-text" style="font-weight: 500;">Modo Local</span>
+        </div>
+        <i class="fa-solid fa-gear" style="color: #94A3B8;"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ÁREA PRINCIPAL -->
+  <div class="main-wrapper">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-title">
+        <h2 id="section-title">Dashboard Geral</h2>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline btn-sm" onclick="seedSampleDataPrompt()">
+          <i class="fa-solid fa-database"></i> Dados de Exemplo
+        </button>
+        <button class="btn btn-primary" id="header-btn-add" onclick="openCurrentAddModal()">
+          <i class="fa-solid fa-plus"></i> <span id="header-btn-text">Novo Item</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BANNER DE ALERTA GLOBAL DE VENCIMENTOS -->
+    <div id="global-alert-banner" class="global-alert-banner hidden">
+      <div>
+        <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.1rem; margin-right: 8px;"></i>
+        <strong id="global-alert-text">Existem documentos vencidos ou próximos do vencimento!</strong>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="switchTab('documentos'); filterDocStatus('criticos')">
+        Ver Documentos
+      </button>
+    </div>
+
+    <!-- CONTEÚDO DAS SEÇÕES -->
+    <main class="content-container">
+
+      <!-- ============================================================
+           MÓDULO 0: DASHBOARD GERAL
+           ============================================================ -->
+      <section id="tab-dashboard" class="tab-content active">
+        <!-- KPIS -->
+        <div class="grid-kpi">
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <p>Total de Itens em Patrimônio</p>
+              <h3 id="kpi-patrimonio-total">0</h3>
+              <span id="kpi-patrimonio-valor" style="color: var(--secondary-dark);">R$ 0,00 acumulado</span>
+            </div>
+            <div class="kpi-icon primary">
+              <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <p>Equipamentos Ativos</p>
+              <h3 id="kpi-patrimonio-ativos">0</h3>
+              <span id="kpi-patrimonio-manutencao" style="color: var(--warning);">0 em manutenção</span>
+            </div>
+            <div class="kpi-icon success">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <p>Documentos Críticos / Vencidos</p>
+              <h3 id="kpi-docs-criticos">0</h3>
+              <span id="kpi-docs-vencidos" style="color: var(--danger);">0 vencidos hoje</span>
+            </div>
+            <div class="kpi-icon danger">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <p>Documentos Regulares</p>
+              <h3 id="kpi-docs-regulares">0</h3>
+              <span>Em conformidade sanitária</span>
+            </div>
+            <div class="kpi-icon secondary">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- GRÁFICOS -->
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h4><i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i> Patrimônio por Categoria</h4>
+            <div style="height: 220px; position: relative;">
+              <canvas id="chartPatrimonioCategoria"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h4><i class="fa-solid fa-chart-bar" style="color: var(--secondary);"></i> Patrimônio por Setor</h4>
+            <div style="height: 220px; position: relative;">
+              <canvas id="chartPatrimonioSetor"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h4><i class="fa-solid fa-file-contract" style="color: var(--caution);"></i> Status de Vencimento dos Documentos</h4>
+            <div style="height: 220px; position: relative;">
+              <canvas id="chartDocumentosStatus"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABELA DE DOCUMENTOS RECENTES DE ATENÇÃO NO DASHBOARD -->
+        <div class="card-table-container">
+          <div class="table-toolbar">
+            <h3 style="font-size: 1rem; color: var(--text-dark);">
+              <i class="fa-solid fa-clock-rotate-left" style="color: var(--danger);"></i> Próximos Vencimentos de Documentos
+            </h3>
+            <button class="btn btn-outline btn-sm" onclick="switchTab('documentos')">Ver Todos</button>
+          </div>
+          <div class="table-responsive">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Tipo de Documento</th>
+                  <th>Unidade</th>
+                  <th>Emissora / Resp.</th>
+                  <th>Data Vencimento</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-docs-tbody">
+                <!-- Preenchido via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           MÓDULO 1: INVENTÁRIO DE PATRIMÔNIO
+           ============================================================ -->
+      <section id="tab-patrimonio" class="tab-content">
+        <div class="card-table-container">
+          <!-- BARRA DE FERRAMENTAS E FILTROS -->
+          <div class="table-toolbar">
+            <div class="filters-group">
+              <div class="search-input">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="patrimonio-search" class="form-control" placeholder="Buscar nome ou código..." oninput="renderPatrimonio()">
+              </div>
+
+              <select id="patrimonio-filter-categoria" class="select-control" onchange="renderPatrimonio()">
+                <option value="">Todas Categorias</option>
+                <option value="Móvel">Móvel</option>
+                <option value="Equipamento">Equipamento</option>
+                <option value="TI">TI / Informática</option>
+                <option value="Infraestrutura">Infraestrutura</option>
+                <option value="Outros">Outros</option>
+              </select>
+
+              <select id="patrimonio-filter-setor" class="select-control" onchange="renderPatrimonio()">
+                <option value="">Todos Setores</option>
+                <option value="Consultório 1">Consultório 1</option>
+                <option value="Consultório 2">Consultório 2</option>
+                <option value="Laboratório">Laboratório</option>
+                <option value="Recepção">Recepção</option>
+                <option value="Triagem">Triagem</option>
+                <option value="TI / TI Central">TI / TI Central</option>
+                <option value="Esterilização">Esterilização</option>
+                <option value="Almoxarifado">Almoxarifado</option>
+              </select>
+
+              <select id="patrimonio-filter-status" class="select-control" onchange="renderPatrimonio()">
+                <option value="">Todos Status</option>
+                <option value="Ativo">Ativo</option>
+                <option value="Em manutenção">Em manutenção</option>
+                <option value="Baixado">Baixado</option>
+              </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="openPatrimonioModal()">
+              <i class="fa-solid fa-plus"></i> Novo Item
+            </button>
+          </div>
+
+          <!-- TABELA PATRIMÔNIO -->
+          <div class="table-responsive">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Item / Nome</th>
+                  <th>Categoria</th>
+                  <th>Setor</th>
+                  <th>Data Aquisição</th>
+                  <th>Fornecedor</th>
+                  <th>Valor (R$)</th>
+                  <th>Status</th>
+                  <th style="text-align: center;">Etiqueta Zebra & QR</th>
+                  <th style="text-align: right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="patrimonio-tbody">
+                <!-- Renderizado via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           MÓDULO 2: DOCUMENTOS COM VENCIMENTO
+           ============================================================ -->
+      <section id="tab-documentos" class="tab-content">
+        
+        <!-- PAINEL SUPERIOR DE ALERTAS DE DOCUMENTOS CRÍTICOS -->
+        <div id="docs-alert-panel" class="alert-panel hidden">
+          <div class="alert-panel-header">
+            <h3><i class="fa-solid fa-bell"></i> Documentos Exigindo Atenção Imediata</h3>
+            <span style="font-size: 0.8rem; color: var(--text-muted);" id="alert-count-span">0 alertas</span>
+          </div>
+          <div class="alert-cards-grid" id="alert-cards-container">
+            <!-- Cards de alerta dinâmicos -->
+          </div>
+        </div>
+
+        <div class="card-table-container">
+          <!-- BARRA DE FILTROS -->
+          <div class="table-toolbar">
+            <div class="filters-group">
+              <div class="search-input">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="doc-search" class="form-control" placeholder="Buscar documento, nº ou resp..." oninput="renderDocumentos()">
+              </div>
+
+              <select id="doc-filter-unidade" class="select-control" onchange="renderDocumentos()">
+                <option value="">Todas Unidades</option>
+                <option value="Clínica">Clínica</option>
+                <option value="Laboratório">Laboratório</option>
+              </select>
+
+              <select id="doc-filter-status" class="select-control" onchange="renderDocumentos()">
+                <option value="">Todos Status</option>
+                <option value="vencido">Vencidos (Vermelho)</option>
+                <option value="critico">Vence até 30 dias (Laranja)</option>
+                <option value="atencao">Vence 31-60 dias (Amarelo)</option>
+                <option value="regular">Vence em > 60 dias (Verde)</option>
+              </select>
+
+              <select id="doc-filter-tipo" class="select-control" onchange="renderDocumentos()">
+                <option value="">Todos Tipos</option>
+                <option value="Licença Sanitária">Licença Sanitária</option>
+                <option value="Dedetização">Dedetização</option>
+                <option value="Limpeza de Caixa d'Água">Limpeza de Caixa d'Água</option>
+                <option value="Alvará de Funcionamento">Alvará de Funcionamento</option>
+                <option value="AVCB (Corpo de Bombeiros)">AVCB (Corpo de Bombeiros)</option>
+                <option value="Calibração de Equipamentos">Calibração de Equipamentos</option>
+                <option value="Certificado de Qualidade Laboratorial">Certificado de Qualidade</option>
+                <option value="Revisão de Extintores">Revisão de Extintores</option>
+              </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="openDocModal()">
+              <i class="fa-solid fa-plus"></i> Novo Documento
+            </button>
+          </div>
+
+          <!-- TABELA DOCUMENTOS -->
+          <div class="table-responsive">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Tipo de Documento</th>
+                  <th>Unidade</th>
+                  <th>Nº Documento</th>
+                  <th>Responsável</th>
+                  <th>Emissora</th>
+                  <th>Emissão / Vencimento</th>
+                  <th>Status & Dias</th>
+                  <th style="text-align: right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="documentos-tbody">
+                <!-- Renderizado via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============================================================
+       MODAIS DO SISTEMA
+       ============================================================ -->
+
+  <!-- MODAL: CADASTRO / EDIÇÃO PATRIMÔNIO -->
+  <div class="modal-backdrop" id="modal-patrimonio">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 id="modal-patrimonio-title"><i class="fa-solid fa-box"></i> Novo Item de Patrimônio</h3>
+        <button class="btn-close" onclick="closePatrimonioModal()">&times;</button>
+      </div>
+      <form id="form-patrimonio" onsubmit="handleSavePatrimonio(event)">
+        <div class="modal-body">
+          <input type="hidden" id="patrimonio-id">
+          
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Código de Patrimônio *</label>
+              <input type="text" id="patrimonio-codigo" class="form-input" placeholder="Ex: PAT-001" required>
+            </div>
+
+            <div class="form-group">
+              <label>Nome do Item / Equipamento *</label>
+              <input type="text" id="patrimonio-nome" class="form-input" placeholder="Ex: Ultrassom Digital" required>
+            </div>
+
+            <div class="form-group">
+              <label>Categoria *</label>
+              <select id="patrimonio-categoria" class="form-input" required>
+                <option value="">Selecione...</option>
+                <option value="Móvel">Móvel</option>
+                <option value="Equipamento">Equipamento</option>
+                <option value="TI">TI / Informática</option>
+                <option value="Infraestrutura">Infraestrutura</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Setor / Localização *</label>
+              <input type="text" id="patrimonio-setor" class="form-input" placeholder="Ex: Consultório 1, Laboratório" list="setores-list" required>
+              <datalist id="setores-list">
+                <option value="Consultório 1"></option>
+                <option value="Consultório 2"></option>
+                <option value="Laboratório"></option>
+                <option value="Recepção"></option>
+                <option value="Triagem"></option>
+                <option value="TI / TI Central"></option>
+                <option value="Esterilização"></option>
+                <option value="Almoxarifado"></option>
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label>Data de Aquisição</label>
+              <input type="date" id="patrimonio-data" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label>Fornecedor</label>
+              <input type="text" id="patrimonio-fornecedor" class="form-input" placeholder="Ex: Mindray Brasil">
+            </div>
+
+            <div class="form-group">
+              <label>Valor de Aquisição (R$)</label>
+              <input type="number" step="0.01" id="patrimonio-valor" class="form-input" placeholder="0.00">
+            </div>
+
+            <div class="form-group">
+              <label>Status *</label>
+              <select id="patrimonio-status" class="form-input" required>
+                <option value="Ativo">Ativo</option>
+                <option value="Em manutenção">Em manutenção</option>
+                <option value="Baixado">Baixado</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label>Observações</label>
+              <textarea id="patrimonio-obs" class="form-input" rows="3" placeholder="Informações adicionais, número de série, etc."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closePatrimonioModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Salvar Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PREVIEW E IMPRESSÃO DE ETIQUETA ZEBRA (5cm x 3cm) -->
+  <div class="modal-backdrop" id="modal-zebra">
+    <div class="modal-container" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-qrcode"></i> Etiqueta Zebra (5cm x 3cm)</h3>
+        <button class="btn-close" onclick="closeZebraModal()">&times;</button>
+      </div>
+      <div class="modal-body text-center">
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+          Pré-visualização do formato de etiqueta padrão para impressoras térmicas Zebra (50mm x 30mm):
+        </p>
+        
+        <div class="zebra-preview-box">
+          <div class="zebra-label-card" id="zebra-modal-card">
+            <div class="zebra-brand-title">CLINICAMAR</div>
+            <div class="zebra-body">
+              <div id="modal-qr-target" class="zebra-qr-container"></div>
+              <div class="zebra-info">
+                <div id="modal-qr-code-text" class="zebra-info-code">PAT-000</div>
+                <div id="modal-qr-name-text" class="zebra-info-row"><strong>Item:</strong> Nome do Item</div>
+                <div id="modal-qr-cat-text" class="zebra-info-row"><strong>Cat:</strong> ---</div>
+                <div id="modal-qr-setor-text" class="zebra-info-row"><strong>Setor:</strong> ---</div>
+                <div id="modal-qr-status-text" class="zebra-info-row"><strong>Status:</strong> ---</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 10px;">
+          O QR Code contém o código único do patrimônio para escaneamento rápido.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeZebraModal()">Fechar</button>
+        <button class="btn btn-primary" onclick="printZebraLabel()">
+          <i class="fa-solid fa-print"></i> Imprimir Etiqueta Zebra
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CADASTRO / EDIÇÃO DOCUMENTO -->
+  <div class="modal-backdrop" id="modal-doc">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 id="modal-doc-title"><i class="fa-solid fa-file-contract"></i> Novo Documento</h3>
+        <button class="btn-close" onclick="closeDocModal()">&times;</button>
+      </div>
+      <form id="form-doc" onsubmit="handleSaveDoc(event)">
+        <div class="modal-body">
+          <input type="hidden" id="doc-id">
+
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label>Tipo de Documento *</label>
+              <input type="text" id="doc-tipo" class="form-input" placeholder="Ex: Licença Sanitária" list="tipos-doc-list" required>
+              <datalist id="tipos-doc-list">
+                <option value="Licença Sanitária"></option>
+                <option value="Dedetização"></option>
+                <option value="Limpeza de Caixa d'Água"></option>
+                <option value="Alvará de Funcionamento"></option>
+                <option value="AVCB (Corpo de Bombeiros)"></option>
+                <option value="Calibração de Equipamentos"></option>
+                <option value="Certificado de Qualidade Laboratorial"></option>
+                <option value="Revisão de Extintores"></option>
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label>Unidade *</label>
+              <select id="doc-unidade" class="form-input" required>
+                <option value="Clínica">Clínica</option>
+                <option value="Laboratório">Laboratório</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Número do Documento</label>
+              <input type="text" id="doc-numero" class="form-input" placeholder="Ex: ALV-2026/88">
+            </div>
+
+            <div class="form-group">
+              <label>Responsável Interno</label>
+              <input type="text" id="doc-responsavel" class="form-input" placeholder="Ex: Dra. Beatriz Santos">
+            </div>
+
+            <div class="form-group">
+              <label>Entidade Emissora</label>
+              <input type="text" id="doc-emissora" class="form-input" placeholder="Ex: Vigilância Sanitária">
+            </div>
+
+            <div class="form-group">
+              <label>Data de Emissão</label>
+              <input type="date" id="doc-data-emissao" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label>Data de Vencimento *</label>
+              <input type="date" id="doc-data-vencimento" class="form-input" required>
+            </div>
+
+            <div class="form-group full-width">
+              <label>Observações</label>
+              <textarea id="doc-obs" class="form-input" rows="3" placeholder="Informações de renovação, taxas, contatos..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeDocModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Salvar Documento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURAÇÃO DE ARMAZENAMENTO & SUPABASE -->
+  <div class="modal-backdrop" id="modal-storage">
+    <div class="modal-container" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-database"></i> Status do Armazenamento de Dados</h3>
+        <button class="btn-close" onclick="closeStorageModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 16px;">
+          <h4 style="font-size: 0.95rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-server" style="color: var(--primary);"></i> Modo de Operação Atual
+          </h4>
+          <p id="storage-status-detail" style="font-size: 0.88rem; color: var(--text-dark); margin-bottom: 10px;">
+            Detectando...
+          </p>
+          <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+            <p>• <strong>Modo Local:</strong> Grava no LocalStorage do navegador. Funciona sem internet ou configurações externas.</p>
+            <p>• <strong>Modo Supabase:</strong> Conecta ao banco de dados na nuvem através das credenciais no arquivo <code>supabase-config.js</code>.</p>
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid var(--border-color); padding-top: 16px;">
+          <h4 style="font-size: 0.9rem; margin-bottom: 10px;">Ações Rápidas</h4>
+          <button class="btn btn-outline" style="width: 100%; justify-content: center;" onclick="reseedDataConfirm()">
+            <i class="fa-solid fa-rotate-left"></i> Restaurar Dados de Exemplo do Sistema
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="closeStorageModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTAINER ESCONDIDO PARA IMPRESSÃO ZEBRA REAL -->
+  <div id="zebra-print-area">
+    <div class="zebra-label-card">
+      <div class="zebra-brand-title">CLINICAMAR</div>
+      <div class="zebra-body">
+        <div id="print-qr-target" class="zebra-qr-container"></div>
+        <div class="zebra-info">
+          <div id="print-qr-code-text" class="zebra-info-code">PAT-000</div>
+          <div id="print-qr-name-text" class="zebra-info-row"><strong>Item:</strong> Nome do Item</div>
+          <div id="print-qr-cat-text" class="zebra-info-row"><strong>Cat:</strong> ---</div>
+          <div id="print-qr-setor-text" class="zebra-info-row"><strong>Setor:</strong> ---</div>
+          <div id="print-qr-status-text" class="zebra-info-row"><strong>Status:</strong> ---</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       LÓGICA JAVASCRIPT DO SISTEMA
+       ============================================================ -->
+  <script>
+    /* ============================================================
+       1. REPOSITÓRIO E GERENCIADOR DE DADOS (LOCALSTORAGE & SUPABASE)
+       ============================================================ */
+    const STORAGE_KEY_PATRIMONIO = 'clinicamar_patrimonio_data_v1';
+    const STORAGE_KEY_DOCUMENTOS = 'clinicamar_documentos_data_v1';
+
+    // DADOS INICIAIS DE EXEMPLO
+    const INITIAL_PATRIMONIO = [
+      {
+        id: 'pat-001',
+        codigo_patrimonio: 'PAT-001',
+        nome: 'Aparelho de Ultrassom Mindray DC-40',
+        categoria: 'Equipamento',
+        setor: 'Consultório 1',
+        data_aquisicao: '2023-01-15',
+        fornecedor: 'Mindray Brasil',
+        valor: 45000.00,
+        status: 'Ativo',
+        observacoes: 'Revisão semestral preventiva em dia'
+      },
+      {
+        id: 'pat-002',
+        codigo_patrimonio: 'PAT-002',
+        nome: 'Analisador Hematológico Automatizado',
+        categoria: 'Equipamento',
+        setor: 'Laboratório',
+        data_aquisicao: '2022-08-10',
+        fornecedor: 'Sysmex',
+        valor: 68000.00,
+        status: 'Ativo',
+        observacoes: 'Manutenção preventiva programada'
+      },
+      {
+        id: 'pat-003',
+        codigo_patrimonio: 'PAT-003',
+        nome: 'Cadeira Odontológica / Exame',
+        categoria: 'Móvel',
+        setor: 'Consultório 2',
+        data_aquisicao: '2021-05-20',
+        fornecedor: 'Dabi Atlante',
+        valor: 12500.00,
+        status: 'Ativo',
+        observacoes: 'Estofamento renovado recentemente'
+      },
+      {
+        id: 'pat-004',
+        codigo_patrimonio: 'PAT-004',
+        nome: 'Servidor Dell PowerEdge T340',
+        categoria: 'TI',
+        setor: 'TI / TI Central',
+        data_aquisicao: '2023-03-01',
+        fornecedor: 'Dell Brasil',
+        valor: 18400.00,
+        status: 'Ativo',
+        observacoes: 'Servidor banco de dados e imagens PACS'
+      },
+      {
+        id: 'pat-005',
+        codigo_patrimonio: 'PAT-005',
+        nome: 'Nobreak Senoidal SMS 3kVA',
+        categoria: 'Infraestrutura',
+        setor: 'TI / TI Central',
+        data_aquisicao: '2022-11-12',
+        fornecedor: 'SMS Eletrônica',
+        valor: 4200.00,
+        status: 'Em manutenção',
+        observacoes: 'Aguardando substituição das baterias internas'
+      },
+      {
+        id: 'pat-006',
+        codigo_patrimonio: 'PAT-006',
+        nome: 'Autoclave Prismatec 50L',
+        categoria: 'Equipamento',
+        setor: 'Esterilização',
+        data_aquisicao: '2020-02-18',
+        fornecedor: 'Prismatec',
+        valor: 8900.00,
+        status: 'Ativo',
+        observacoes: 'Laudo de validação biológica atualizado'
+      }
+    ];
+
+    // Helper para gerar datas relativas ao dia de hoje
+    function getRelativeDateStr(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      return d.toISOString().split('T')[0];
+    }
+
+    const INITIAL_DOCUMENTOS = [
+      {
+        id: 'doc-001',
+        tipo: 'Licença Sanitária',
+        responsavel: 'Dra. Beatriz Santos',
+        entidade_emissora: 'Vigilância Sanitária Municipal',
+        data_emissao: getRelativeDateStr(-350),
+        data_vencimento: getRelativeDateStr(15), // Vence em 15 dias (LARANJA)
+        numero_documento: 'LVS-2025/9981',
+        unidade: 'Clínica',
+        observacoes: 'Protocolo de renovação em andamento'
+      },
+      {
+        id: 'doc-002',
+        tipo: 'Dedetização e Controle de Pragas',
+        responsavel: 'Carlos Eduardo',
+        entidade_emissora: 'Dedetizadora BioClean',
+        data_emissao: getRelativeDateStr(-90),
+        data_vencimento: getRelativeDateStr(-5), // Vencido há 5 dias (VERMELHO)
+        numero_documento: 'DED-8842',
+        unidade: 'Laboratório',
+        observacoes: 'Necessário agendar nova aplicação urgente'
+      },
+      {
+        id: 'doc-003',
+        tipo: 'Limpeza de Caixa d\'Água',
+        responsavel: 'Sérgio Ramos',
+        entidade_emissora: 'AcquaClean Serviços',
+        data_emissao: getRelativeDateStr(-150),
+        data_vencimento: getRelativeDateStr(45), // Vence em 45 dias (AMARELO)
+        numero_documento: 'LCA-3301',
+        unidade: 'Clínica',
+        observacoes: 'Semestral com laudo bacteriológico'
+      },
+      {
+        id: 'doc-004',
+        tipo: 'Alvará de Funcionamento',
+        responsavel: 'Mariana Costa',
+        entidade_emissora: 'Prefeitura Municipal',
+        data_emissao: getRelativeDateStr(-200),
+        data_vencimento: getRelativeDateStr(165), // Vence em > 60d (VERDE)
+        numero_documento: 'ALV-2025/0012',
+        unidade: 'Clínica',
+        observacoes: 'Taxa anual quitada'
+      },
+      {
+        id: 'doc-005',
+        tipo: 'AVCB (Corpo de Bombeiros)',
+        responsavel: 'Eng. Roberto Lima',
+        entidade_emissora: 'Corpo de Bombeiros Militar',
+        data_emissao: getRelativeDateStr(-700),
+        data_vencimento: getRelativeDateStr(30), // Vence em 30 dias (LARANJA)
+        numero_documento: 'AVCB-44912',
+        unidade: 'Laboratório',
+        observacoes: 'Vistoria técnica agendada'
+      },
+      {
+        id: 'doc-006',
+        tipo: 'Calibração de Equipamentos',
+        responsavel: 'Dr. Marcos Paulo',
+        entidade_emissora: 'Metrocal Serviços',
+        data_emissao: getRelativeDateStr(-300),
+        data_vencimento: getRelativeDateStr(65), // Vence em > 60d (VERDE)
+        numero_documento: 'CAL-2025-901',
+        unidade: 'Laboratório',
+        observacoes: 'Calibração de micropipetas e centrífugas'
+      }
+    ];
+
+    // SERVICE LAYER DE DADOS
+    const DataService = {
+      isSupabaseActive() {
+        return window.isSupabaseConfigured && window.isSupabaseConfigured() && window.supabaseClient !== null;
+      },
+
+      // --- PATRIMÔNIO ---
+      async getPatrimonio() {
+        if (this.isSupabaseActive()) {
+          try {
+            const { data, error } = await window.supabaseClient.from('patrimonio').select('*').order('created_at', { ascending: false });
+            if (!error && data) return data;
+          } catch (e) {
+            console.warn('Erro ao consultar Supabase, usando localStorage:', e);
+          }
+        }
+        
+        let local = localStorage.getItem(STORAGE_KEY_PATRIMONIO);
+        if (!local) {
+          localStorage.setItem(STORAGE_KEY_PATRIMONIO, JSON.stringify(INITIAL_PATRIMONIO));
+          return INITIAL_PATRIMONIO;
+        }
+        return JSON.parse(local);
+      },
+
+      async savePatrimonio(item) {
+        if (this.isSupabaseActive()) {
+          try {
+            if (item.id && !item.id.startsWith('pat-')) {
+              // Update
+              const { data, error } = await window.supabaseClient.from('patrimonio').update(item).eq('id', item.id);
+              if (!error) return true;
+            } else {
+              // Insert
+              const newItem = { ...item };
+              delete newItem.id; // deixa o Supabase gerar UUID
+              const { data, error } = await window.supabaseClient.from('patrimonio').insert([newItem]);
+              if (!error) return true;
+            }
+          } catch (e) {
+            console.error('Erro ao salvar no Supabase:', e);
+          }
+        }
+
+        // LocalStorage Fallback
+        let items = await this.getPatrimonio();
+        if (item.id) {
+          const index = items.findIndex(i => i.id === item.id);
+          if (index !== -1) items[index] = item;
+          else items.push(item);
+        } else {
+          item.id = 'pat-' + Date.now();
+          items.push(item);
+        }
+        localStorage.setItem(STORAGE_KEY_PATRIMONIO, JSON.stringify(items));
+        return true;
+      },
+
+      async deletePatrimonio(id) {
+        if (this.isSupabaseActive()) {
+          try {
+            await window.supabaseClient.from('patrimonio').delete().eq('id', id);
+          } catch (e) { console.error(e); }
+        }
+        let items = await this.getPatrimonio();
+        items = items.filter(i => i.id !== id);
+        localStorage.setItem(STORAGE_KEY_PATRIMONIO, JSON.stringify(items));
+        return true;
+      },
+
+      // --- DOCUMENTOS ---
+      async getDocumentos() {
+        if (this.isSupabaseActive()) {
+          try {
+            const { data, error } = await window.supabaseClient.from('documentos').select('*').order('data_vencimento', { ascending: true });
+            if (!error && data) return data;
+          } catch (e) {
+            console.warn('Erro ao consultar Supabase documentos:', e);
+          }
+        }
+        
+        let local = localStorage.getItem(STORAGE_KEY_DOCUMENTOS);
+        if (!local) {
+          localStorage.setItem(STORAGE_KEY_DOCUMENTOS, JSON.stringify(INITIAL_DOCUMENTOS));
+          return INITIAL_DOCUMENTOS;
+        }
+        return JSON.parse(local);
+      },
+
+      async saveDocumento(doc) {
+        if (this.isSupabaseActive()) {
+          try {
+            if (doc.id && !doc.id.startsWith('doc-')) {
+              const { error } = await window.supabaseClient.from('documentos').update(doc).eq('id', doc.id);
+              if (!error) return true;
+            } else {
+              const newDoc = { ...doc };
+              delete newDoc.id;
+              const { error } = await window.supabaseClient.from('documentos').insert([newDoc]);
+              if (!error) return true;
+            }
+          } catch (e) {
+            console.error('Erro ao salvar documento no Supabase:', e);
+          }
+        }
+
+        let docs = await this.getDocumentos();
+        if (doc.id) {
+          const index = docs.findIndex(d => d.id === doc.id);
+          if (index !== -1) docs[index] = doc;
+          else docs.push(doc);
+        } else {
+          doc.id = 'doc-' + Date.now();
+          docs.push(doc);
+        }
+        localStorage.setItem(STORAGE_KEY_DOCUMENTOS, JSON.stringify(docs));
+        return true;
+      },
+
+      async deleteDocumento(id) {
+        if (this.isSupabaseActive()) {
+          try {
+            await window.supabaseClient.from('documentos').delete().eq('id', id);
+          } catch (e) { console.error(e); }
+        }
+        let docs = await this.getDocumentos();
+        docs = docs.filter(d => d.id !== id);
+        localStorage.setItem(STORAGE_KEY_DOCUMENTOS, JSON.stringify(docs));
+        return true;
+      },
+
+      seedLocalData() {
+        localStorage.setItem(STORAGE_KEY_PATRIMONIO, JSON.stringify(INITIAL_PATRIMONIO));
+        localStorage.setItem(STORAGE_KEY_DOCUMENTOS, JSON.stringify(INITIAL_DOCUMENTOS));
+      }
+    };
+
+    /* ============================================================
+       2. CÁLCULOS DE DATA E REGRAS DE NEGÓCIO DE STATUS
+       ============================================================ */
+    function calcDocStatus(dataVencimentoStr) {
+      if (!dataVencimentoStr) return { status: 'regular', label: 'Indefinido', badgeClass: 'badge-regular', days: 999 };
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const parts = dataVencimentoStr.split('-');
+      const vencDate = new Date(parts[0], parts[1] - 1, parts[2]);
+      vencDate.setHours(0, 0, 0, 0);
+
+      const diffMs = vencDate.getTime() - today.getTime();
+      const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+      if (days < 0) {
+        return {
+          status: 'vencido',
+          label: `Vencido há ${Math.abs(days)} dia(s)`,
+          badgeClass: 'badge-vencido',
+          days: days
+        };
+      } else if (days === 0) {
+        return {
+          status: 'vencido',
+          label: 'Vence Hoje!',
+          badgeClass: 'badge-vencido',
+          days: 0
+        };
+      } else if (days <= 30) {
+        return {
+          status: 'critico',
+          label: `Vence em ${days} dia(s)`,
+          badgeClass: 'badge-critico',
+          days: days
+        };
+      } else if (days <= 60) {
+        return {
+          status: 'atencao',
+          label: `Vence em ${days} dia(s)`,
+          badgeClass: 'badge-atencao',
+          days: days
+        };
+      } else {
+        return {
+          status: 'regular',
+          label: `Vence em ${days} dia(s)`,
+          badgeClass: 'badge-regular',
+          days: days
+        };
+      }
+    }
+
+    function formatCurrency(val) {
+      const num = parseFloat(val) || 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const parts = dateStr.split('-');
+      if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      return dateStr;
+    }
+
+    /* ============================================================
+       3. NAVEGAÇÃO ENTRE ABAS DA INTERFACE
+       ============================================================ */
+    let currentTab = 'dashboard';
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+
+      const targetSection = document.getElementById(`tab-${tabId}`);
+      if (targetSection) targetSection.classList.add('active');
+
+      const activeLink = document.querySelector(`.sidebar-link[href="#${tabId}"]`);
+      if (activeLink) activeLink.classList.add('active');
+
+      // Atualiza título do Header e botão de ação
+      const headerTitle = document.getElementById('section-title');
+      const headerBtnText = document.getElementById('header-btn-text');
+
+      if (tabId === 'dashboard') {
+        headerTitle.innerHTML = '<i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i> Dashboard Geral';
+        headerBtnText.textContent = 'Novo Item';
+      } else if (tabId === 'patrimonio') {
+        headerTitle.innerHTML = '<i class="fa-solid fa-boxes-stacked" style="color: var(--primary);"></i> Inventário de Patrimônio';
+        headerBtnText.textContent = 'Novo Item Patrimônio';
+      } else if (tabId === 'documentos') {
+        headerTitle.innerHTML = '<i class="fa-solid fa-file-contract" style="color: var(--primary);"></i> Documentos com Vencimento';
+        headerBtnText.textContent = 'Novo Documento';
+      }
+
+      // Re-renderiza a aba
+      refreshAllViews();
+    }
+
+    function openCurrentAddModal() {
+      if (currentTab === 'documentos') openDocModal();
+      else openPatrimonioModal();
+    }
+
+    /* ============================================================
+       4. RENDERIZAÇÃO E LÓGICA DO DASHBOARD
+       ============================================================ */
+    let chartCatInstance = null;
+    let chartSetorInstance = null;
+    let chartDocStatusInstance = null;
+
+    async function renderDashboard() {
+      const patrimonios = await DataService.getPatrimonio();
+      const documentos = await DataService.getDocumentos();
+
+      // Cálculo KPIs Patrimônio
+      const totalItems = patrimonios.length;
+      const totalValor = patrimonios.reduce((sum, item) => sum + (parseFloat(item.valor) || 0), 0);
+      const ativosCount = patrimonios.filter(i => i.status === 'Ativo').length;
+      const manutencaoCount = patrimonios.filter(i => i.status === 'Em manutenção').length;
+
+      document.getElementById('kpi-patrimonio-total').textContent = totalItems;
+      document.getElementById('kpi-patrimonio-valor').textContent = `${formatCurrency(totalValor)} acumulado`;
+      document.getElementById('kpi-patrimonio-ativos').textContent = ativosCount;
+      document.getElementById('kpi-patrimonio-manutencao').textContent = `${manutencaoCount} em manutenção`;
+
+      // Cálculo KPIs Documentos
+      let docVencidos = 0;
+      let docCriticos = 0;
+      let docRegulares = 0;
+
+      documentos.forEach(doc => {
+        const st = calcDocStatus(doc.data_vencimento);
+        if (st.status === 'vencido') docVencidos++;
+        if (st.status === 'vencido' || st.status === 'critico') docCriticos++;
+        if (st.status === 'regular') docRegulares++;
+      });
+
+      document.getElementById('kpi-docs-criticos').textContent = docCriticos;
+      document.getElementById('kpi-docs-vencidos').textContent = `${docVencidos} vencidos!`;
+      document.getElementById('kpi-docs-regulares').textContent = docRegulares;
+
+      // Banner Global e Title Notification
+      updateGlobalAlerts(docCriticos, docVencidos);
+
+      // Tabela de Próximos Vencimentos no Dashboard
+      renderDashboardDocTable(documentos);
+
+      // Gráficos Chart.js
+      renderDashboardCharts(patrimonios, documentos);
+    }
+
+    function updateGlobalAlerts(criticosCount, vencidosCount) {
+      const banner = document.getElementById('global-alert-banner');
+      const text = document.getElementById('global-alert-text');
+
+      if (criticosCount > 0) {
+        banner.classList.remove('hidden');
+        text.textContent = `Atenção: ${vencidosCount} documento(s) vencido(s) e ${criticosCount - vencidosCount} vencendo em menos de 30 dias!`;
+        document.title = `⚠️ (${criticosCount}) Clinicamar - Gestão Patrimonial e Documental`;
+      } else {
+        banner.classList.add('hidden');
+        document.title = `Clinicamar - Gestão Patrimonial e Documental`;
+      }
+    }
+
+    function renderDashboardDocTable(documentos) {
+      const tbody = document.getElementById('dashboard-docs-tbody');
+      tbody.innerHTML = '';
+
+      // Ordena por vencimento mais próximo
+      const sorted = [...documentos].sort((a, b) => new Date(a.data_vencimento) - new Date(b.data_vencimento));
+      const urgentList = sorted.slice(0, 5);
+
+      if (urgentList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="padding: 20px; color: var(--text-muted);">Nenhum documento cadastrado.</td></tr>`;
+        return;
+      }
+
+      urgentList.forEach(doc => {
+        const st = calcDocStatus(doc.data_vencimento);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${doc.tipo}</strong> <br><small style="color:var(--text-muted)">Doc: ${doc.numero_documento || 'S/N'}</small></td>
+          <td><span class="badge badge-regular">${doc.unidade}</span></td>
+          <td>${doc.entidade_emissora || '-'}<br><small style="color:var(--text-muted)">Resp: ${doc.responsavel || '-'}</small></td>
+          <td>${formatDate(doc.data_vencimento)}</td>
+          <td><span class="badge ${st.badgeClass}">${st.label}</span></td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="quickEditDoc('${doc.id}')">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDashboardCharts(patrimonios, documentos) {
+      // 1. Gráfico Categoria
+      const catCounts = {};
+      patrimonios.forEach(p => { catCounts[p.categoria] = (catCounts[p.categoria] || 0) + 1; });
+      
+      const catCtx = document.getElementById('chartPatrimonioCategoria').getContext('2d');
+      if (chartCatInstance) chartCatInstance.destroy();
+      chartCatInstance = new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(catCounts),
+          datasets: [{
+            data: Object.values(catCounts),
+            backgroundColor: ['#6B1D47', '#4A90D9', '#36A2EB', '#FFCE56', '#9966FF']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // 2. Gráfico Setor
+      const setorCounts = {};
+      patrimonios.forEach(p => { setorCounts[p.setor] = (setorCounts[p.setor] || 0) + 1; });
+
+      const setorCtx = document.getElementById('chartPatrimonioSetor').getContext('2d');
+      if (chartSetorInstance) chartSetorInstance.destroy();
+      chartSetorInstance = new Chart(setorCtx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(setorCounts),
+          datasets: [{
+            label: 'Itens',
+            data: Object.values(setorCounts),
+            backgroundColor: '#4A90D9'
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      // 3. Gráfico Status Documentos
+      let v = 0, c = 0, a = 0, r = 0;
+      documentos.forEach(d => {
+        const st = calcDocStatus(d.data_vencimento).status;
+        if (st === 'vencido') v++;
+        else if (st === 'critico') c++;
+        else if (st === 'atencao') a++;
+        else r++;
+      });
+
+      const docCtx = document.getElementById('chartDocumentosStatus').getContext('2d');
+      if (chartDocStatusInstance) chartDocStatusInstance.destroy();
+      chartDocStatusInstance = new Chart(docCtx, {
+        type: 'pie',
+        data: {
+          labels: ['Vencidos', 'Até 30 dias', '31 a 60 dias', 'Regulares (>60d)'],
+          datasets: [{
+            data: [v, c, a, r],
+            backgroundColor: ['#DC2626', '#EA580C', '#D97706', '#16A34A']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    /* ============================================================
+       5. MÓDULO INVENTÁRIO DE PATRIMÔNIO (LISTAGEM, BUSCA, ZEBRA)
+       ============================================================ */
+    let currentPatrimonioData = [];
+
+    async function renderPatrimonio() {
+      currentPatrimonioData = await DataService.getPatrimonio();
+
+      const search = document.getElementById('patrimonio-search').value.toLowerCase().trim();
+      const catFilter = document.getElementById('patrimonio-filter-categoria').value;
+      const setorFilter = document.getElementById('patrimonio-filter-setor').value;
+      const statusFilter = document.getElementById('patrimonio-filter-status').value;
+
+      const filtered = currentPatrimonioData.filter(item => {
+        const matchesSearch = !search || 
+          item.nome.toLowerCase().includes(search) || 
+          item.codigo_patrimonio.toLowerCase().includes(search) ||
+          (item.fornecedor && item.fornecedor.toLowerCase().includes(search));
+
+        const matchesCat = !catFilter || item.categoria === catFilter;
+        const matchesSetor = !setorFilter || item.setor === setorFilter;
+        const matchesStatus = !statusFilter || item.status === statusFilter;
+
+        return matchesSearch && matchesCat && matchesSetor && matchesStatus;
+      });
+
+      const tbody = document.getElementById('patrimonio-tbody');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 30px; color: var(--text-muted);">Nenhum item patrimonial encontrado.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        let badgeClass = 'badge-ativo';
+        if (item.status === 'Em manutenção') badgeClass = 'badge-manutencao';
+        if (item.status === 'Baixado') badgeClass = 'badge-baixado';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${item.codigo_patrimonio}</strong></td>
+          <td><strong>${item.nome}</strong></td>
+          <td><span class="badge" style="background:#E2E8F0; color:#334155;">${item.categoria}</span></td>
+          <td>${item.setor}</td>
+          <td>${formatDate(item.data_aquisicao)}</td>
+          <td>${item.fornecedor || '-'}</td>
+          <td><strong>${formatCurrency(item.valor)}</strong></td>
+          <td><span class="badge ${badgeClass}">${item.status}</span></td>
+          <td style="text-align: center;">
+            <button class="btn btn-outline btn-sm" onclick="openZebraModal('${item.id}')" title="Etiqueta Zebra & QR Code">
+              <i class="fa-solid fa-qrcode" style="color: var(--primary);"></i> Etiqueta
+            </button>
+          </td>
+          <td style="text-align: right;">
+            <button class="btn btn-outline btn-sm" onclick="editPatrimonio('${item.id}')" title="Editar">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button class="btn btn-outline btn-sm" style="color: var(--danger);" onclick="deletePatrimonio('${item.id}')" title="Excluir">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openPatrimonioModal(editItem = null) {
+      const modal = document.getElementById('modal-patrimonio');
+      const title = document.getElementById('modal-patrimonio-title');
+      
+      document.getElementById('form-patrimonio').reset();
+      document.getElementById('patrimonio-id').value = '';
+
+      if (editItem) {
+        title.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Editar Item de Patrimônio';
+        document.getElementById('patrimonio-id').value = editItem.id;
+        document.getElementById('patrimonio-codigo').value = editItem.codigo_patrimonio;
+        document.getElementById('patrimonio-nome').value = editItem.nome;
+        document.getElementById('patrimonio-categoria').value = editItem.categoria;
+        document.getElementById('patrimonio-setor').value = editItem.setor;
+        document.getElementById('patrimonio-data').value = editItem.data_aquisicao || '';
+        document.getElementById('patrimonio-fornecedor').value = editItem.fornecedor || '';
+        document.getElementById('patrimonio-valor').value = editItem.valor || '';
+        document.getElementById('patrimonio-status').value = editItem.status || 'Ativo';
+        document.getElementById('patrimonio-obs').value = editItem.observacoes || '';
+      } else {
+        title.innerHTML = '<i class="fa-solid fa-box"></i> Novo Item de Patrimônio';
+        // Gerar sugestão de código
+        const nextNum = String(currentPatrimonioData.length + 1).padStart(3, '0');
+        document.getElementById('patrimonio-codigo').value = `PAT-${nextNum}`;
+      }
+
+      modal.classList.add('active');
+    }
+
+    function closePatrimonioModal() {
+      document.getElementById('modal-patrimonio').classList.remove('active');
+    }
+
+    async function handleSavePatrimonio(e) {
+      e.preventDefault();
+      const item = {
+        id: document.getElementById('patrimonio-id').value,
+        codigo_patrimonio: document.getElementById('patrimonio-codigo').value.trim(),
+        nome: document.getElementById('patrimonio-nome').value.trim(),
+        categoria: document.getElementById('patrimonio-categoria').value,
+        setor: document.getElementById('patrimonio-setor').value.trim(),
+        data_aquisicao: document.getElementById('patrimonio-data').value || null,
+        fornecedor: document.getElementById('patrimonio-fornecedor').value.trim() || null,
+        valor: parseFloat(document.getElementById('patrimonio-valor').value) || 0,
+        status: document.getElementById('patrimonio-status').value,
+        observacoes: document.getElementById('patrimonio-obs').value.trim() || null
+      };
+
+      await DataService.savePatrimonio(item);
+      closePatrimonioModal();
+      refreshAllViews();
+    }
+
+    async function editPatrimonio(id) {
+      const items = await DataService.getPatrimonio();
+      const item = items.find(i => i.id === id);
+      if (item) openPatrimonioModal(item);
+    }
+
+    async function deletePatrimonio(id) {
+      if (confirm('Tem certeza que deseja excluir este item de patrimônio?')) {
+        await DataService.deletePatrimonio(id);
+        refreshAllViews();
+      }
+    }
+
+    /* ============================================================
+       6. QR CODE & IMPRESSÃO ETIQUETA ZEBRA (5cm x 3cm)
+       ============================================================ */
+    let selectedZebraItem = null;
+
+    async function openZebraModal(id) {
+      const items = await DataService.getPatrimonio();
+      selectedZebraItem = items.find(i => i.id === id);
+      if (!selectedZebraItem) return;
+
+      // Preenche os textos no Modal
+      document.getElementById('modal-qr-code-text').textContent = selectedZebraItem.codigo_patrimonio;
+      document.getElementById('modal-qr-name-text').innerHTML = '<strong>Item:</strong> ' + selectedZebraItem.nome;
+      document.getElementById('modal-qr-cat-text').innerHTML = '<strong>Cat:</strong> ' + (selectedZebraItem.categoria || '---');
+      document.getElementById('modal-qr-setor-text').innerHTML = '<strong>Setor:</strong> ' + (selectedZebraItem.setor || '---');
+      document.getElementById('modal-qr-status-text').innerHTML = '<strong>Status:</strong> ' + (selectedZebraItem.status || '---');
+
+      // Conteúdo do QR Code: Número de patrimônio + Nome
+      const qrContent = selectedZebraItem.codigo_patrimonio;
+
+      // Renderiza QR no Modal
+      const modalTarget = document.getElementById('modal-qr-target');
+      modalTarget.innerHTML = '';
+      new QRCode(modalTarget, {
+        text: qrContent,
+        width: 200,
+        height: 200,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      // Prepara QR no container de impressão real escondido
+      document.getElementById('print-qr-code-text').textContent = selectedZebraItem.codigo_patrimonio;
+      document.getElementById('print-qr-name-text').innerHTML = '<strong>Item:</strong> ' + selectedZebraItem.nome;
+      document.getElementById('print-qr-cat-text').innerHTML = '<strong>Cat:</strong> ' + (selectedZebraItem.categoria || '---');
+      document.getElementById('print-qr-setor-text').innerHTML = '<strong>Setor:</strong> ' + (selectedZebraItem.setor || '---');
+      document.getElementById('print-qr-status-text').innerHTML = '<strong>Status:</strong> ' + (selectedZebraItem.status || '---');
+      const printTarget = document.getElementById('print-qr-target');
+      printTarget.innerHTML = '';
+      new QRCode(printTarget, {
+        text: qrContent,
+        width: 200,
+        height: 200,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      document.getElementById('modal-zebra').classList.add('active');
+    }
+
+    function closeZebraModal() {
+      document.getElementById('modal-zebra').classList.remove('active');
+    }
+
+    function printZebraLabel() {
+      window.print();
+    }
+
+    /* ============================================================
+       7. MÓDULO DOCUMENTOS COM VENCIMENTO (ALERTAS, FILTROS)
+       ============================================================ */
+    let currentDocumentosData = [];
+
+    async function renderDocumentos() {
+      currentDocumentosData = await DataService.getDocumentos();
+
+      const search = document.getElementById('doc-search').value.toLowerCase().trim();
+      const unidadeFilter = document.getElementById('doc-filter-unidade').value;
+      const statusFilter = document.getElementById('doc-filter-status').value;
+      const tipoFilter = document.getElementById('doc-filter-tipo').value;
+
+      // Renderiza Painel de Alertas no Topo da Seção
+      renderDocAlertPanel(currentDocumentosData);
+
+      const filtered = currentDocumentosData.filter(doc => {
+        const st = calcDocStatus(doc.data_vencimento);
+
+        const matchesSearch = !search ||
+          doc.tipo.toLowerCase().includes(search) ||
+          (doc.numero_documento && doc.numero_documento.toLowerCase().includes(search)) ||
+          (doc.responsavel && doc.responsavel.toLowerCase().includes(search)) ||
+          (doc.entidade_emissora && doc.entidade_emissora.toLowerCase().includes(search));
+
+        const matchesUnidade = !unidadeFilter || doc.unidade === unidadeFilter;
+        const matchesTipo = !tipoFilter || doc.tipo === tipoFilter;
+        
+        let matchesStatus = true;
+        if (statusFilter) {
+          if (statusFilter === 'criticos') matchesStatus = (st.status === 'vencido' || st.status === 'critico');
+          else matchesStatus = st.status === statusFilter;
+        }
+
+        return matchesSearch && matchesUnidade && matchesTipo && matchesStatus;
+      });
+
+      const tbody = document.getElementById('documentos-tbody');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 30px; color: var(--text-muted);">Nenhum documento encontrado.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(doc => {
+        const st = calcDocStatus(doc.data_vencimento);
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${doc.tipo}</strong></td>
+          <td><span class="badge badge-regular">${doc.unidade}</span></td>
+          <td>${doc.numero_documento || 'S/N'}</td>
+          <td>${doc.responsavel || '-'}</td>
+          <td>${doc.entidade_emissora || '-'}</td>
+          <td>
+            <small style="color:var(--text-muted)">Emissão: ${formatDate(doc.data_emissao)}</small><br>
+            <strong>Venc: ${formatDate(doc.data_vencimento)}</strong>
+          </td>
+          <td>
+            <span class="badge ${st.badgeClass}">${st.label}</span>
+          </td>
+          <td style="text-align: right;">
+            <button class="btn btn-outline btn-sm" onclick="renovarDocFast('${doc.id}')" title="Renovar +1 Ano">
+              <i class="fa-solid fa-rotate-right" style="color: var(--success);"></i> +1Ano
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="editDoc('${doc.id}')" title="Editar">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button class="btn btn-outline btn-sm" style="color: var(--danger);" onclick="deleteDoc('${doc.id}')" title="Excluir">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDocAlertPanel(docs) {
+      const panel = document.getElementById('docs-alert-panel');
+      const cardsContainer = document.getElementById('alert-cards-container');
+      const countSpan = document.getElementById('alert-count-span');
+
+      const urgentDocs = docs.filter(d => {
+        const st = calcDocStatus(d.data_vencimento);
+        return st.status === 'vencido' || st.status === 'critico';
+      });
+
+      if (urgentDocs.length === 0) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      countSpan.textContent = `${urgentDocs.length} documento(s) em alerta`;
+      cardsContainer.innerHTML = '';
+
+      urgentDocs.forEach(doc => {
+        const st = calcDocStatus(doc.data_vencimento);
+        const card = document.createElement('div');
+        card.className = `alert-mini-card ${st.status}`;
+        card.innerHTML = `
+          <div>
+            <strong style="font-size:0.88rem; display:block;">${doc.tipo}</strong>
+            <small style="color:var(--text-muted);">${doc.unidade} • Vencimento: ${formatDate(doc.data_vencimento)}</small>
+          </div>
+          <span class="badge ${st.badgeClass}" style="font-size:0.7rem;">${st.label}</span>
+        `;
+        cardsContainer.appendChild(card);
+      });
+    }
+
+    function filterDocStatus(statusVal) {
+      document.getElementById('doc-filter-status').value = statusVal;
+      renderDocumentos();
+    }
+
+    function openDocModal(editDocObj = null) {
+      const modal = document.getElementById('modal-doc');
+      const title = document.getElementById('modal-doc-title');
+
+      document.getElementById('form-doc').reset();
+      document.getElementById('doc-id').value = '';
+
+      if (editDocObj) {
+        title.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Editar Documento';
+        document.getElementById('doc-id').value = editDocObj.id;
+        document.getElementById('doc-tipo').value = editDocObj.tipo;
+        document.getElementById('doc-unidade').value = editDocObj.unidade || 'Clínica';
+        document.getElementById('doc-numero').value = editDocObj.numero_documento || '';
+        document.getElementById('doc-responsavel').value = editDocObj.responsavel || '';
+        document.getElementById('doc-emissora').value = editDocObj.entidade_emissora || '';
+        document.getElementById('doc-data-emissao').value = editDocObj.data_emissao || '';
+        document.getElementById('doc-data-vencimento').value = editDocObj.data_vencimento || '';
+        document.getElementById('doc-obs').value = editDocObj.observacoes || '';
+      } else {
+        title.innerHTML = '<i class="fa-solid fa-file-contract"></i> Novo Documento';
+        document.getElementById('doc-data-emissao').value = getRelativeDateStr(0);
+        document.getElementById('doc-data-vencimento').value = getRelativeDateStr(365);
+      }
+
+      modal.classList.add('active');
+    }
+
+    function closeDocModal() {
+      document.getElementById('modal-doc').classList.remove('active');
+    }
+
+    async function handleSaveDoc(e) {
+      e.preventDefault();
+      const doc = {
+        id: document.getElementById('doc-id').value,
+        tipo: document.getElementById('doc-tipo').value.trim(),
+        unidade: document.getElementById('doc-unidade').value,
+        numero_documento: document.getElementById('doc-numero').value.trim() || null,
+        responsavel: document.getElementById('doc-responsavel').value.trim() || null,
+        entidade_emissora: document.getElementById('doc-emissora').value.trim() || null,
+        data_emissao: document.getElementById('doc-data-emissao').value || null,
+        data_vencimento: document.getElementById('doc-data-vencimento').value,
+        observacoes: document.getElementById('doc-obs').value.trim() || null
+      };
+
+      await DataService.saveDocumento(doc);
+      closeDocModal();
+      refreshAllViews();
+    }
+
+    async function editDoc(id) {
+      const docs = await DataService.getDocumentos();
+      const doc = docs.find(d => d.id === id);
+      if (doc) openDocModal(doc);
+    }
+
+    async function quickEditDoc(id) {
+      switchTab('documentos');
+      editDoc(id);
+    }
+
+    async function renovarDocFast(id) {
+      const docs = await DataService.getDocumentos();
+      const doc = docs.find(d => d.id === id);
+      if (doc) {
+        // Adiciona 1 ano à data de vencimento atual
+        const currentVenc = new Date(doc.data_vencimento + 'T00:00:00');
+        currentVenc.setFullYear(currentVenc.getFullYear() + 1);
+
+        doc.data_emissao = getRelativeDateStr(0);
+        doc.data_vencimento = currentVenc.toISOString().split('T')[0];
+
+        await DataService.saveDocumento(doc);
+        refreshAllViews();
+      }
+    }
+
+    async function deleteDoc(id) {
+      if (confirm('Tem certeza que deseja excluir este documento?')) {
+        await DataService.deleteDocumento(id);
+        refreshAllViews();
+      }
+    }
+
+    /* ============================================================
+       8. GERENCIAMENTO DE SUPABASE E DADOS DE TESTE
+       ============================================================ */
+    function checkStorageStatus() {
+      const dot = document.getElementById('storage-dot');
+      const modeText = document.getElementById('storage-mode-text');
+      const detail = document.getElementById('storage-status-detail');
+
+      if (DataService.isSupabaseActive()) {
+        dot.className = 'status-dot supabase';
+        modeText.textContent = 'Supabase';
+        detail.innerHTML = `<strong>🟢 Conectado ao Supabase!</strong><br>Os dados estão sendo sincronizados em tempo real com o banco de dados na nuvem.`;
+      } else {
+        dot.className = 'status-dot local';
+        modeText.textContent = 'Modo Local';
+        detail.innerHTML = `<strong>🟡 Modo LocalStorage (Offline).</strong><br>Para conectar ao Supabase, edite o arquivo <code>supabase-config.js</code> preenchendo as variáveis <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code>.`;
+      }
+    }
+
+    function openStorageModal() {
+      checkStorageStatus();
+      document.getElementById('modal-storage').classList.add('active');
+    }
+
+    function closeStorageModal() {
+      document.getElementById('modal-storage').classList.remove('active');
+    }
+
+    function reseedDataConfirm() {
+      if (confirm('Atenção: Isso substituirá os dados do LocalStorage pelos dados iniciais de demonstração. Deseja continuar?')) {
+        DataService.seedLocalData();
+        closeStorageModal();
+        refreshAllViews();
+      }
+    }
+
+    function seedSampleDataPrompt() {
+      if (confirm('Deseja recarregar os dados de exemplo no seu armazenamento local?')) {
+        DataService.seedLocalData();
+        refreshAllViews();
+      }
+    }
+
+    /* ============================================================
+       9. INICIALIZAÇÃO GERAL
+       ============================================================ */
+    async function refreshAllViews() {
+      checkStorageStatus();
+      if (currentTab === 'dashboard') await renderDashboard();
+      if (currentTab === 'patrimonio') await renderPatrimonio();
+      if (currentTab === 'documentos') await renderDocumentos();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
