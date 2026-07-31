@@ -882,6 +882,68 @@
       }
     }
 
+
+    /* UPLOAD DE ARQUIVO */
+    .file-upload-area {
+      border: 2px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      background: var(--bg-main);
+    }
+    .file-upload-area:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .file-upload-area.has-file {
+      border-color: var(--success);
+      background: var(--success-bg);
+      border-style: solid;
+    }
+    .file-upload-area i {
+      font-size: 1.6rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+    .file-upload-area.has-file i {
+      color: var(--success);
+    }
+    .file-upload-area p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .file-upload-area .file-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      margin-top: 4px;
+      word-break: break-all;
+    }
+    .file-input-hidden {
+      display: none;
+    }
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      border-radius: var(--radius-sm);
+      background: var(--secondary-light);
+      color: var(--secondary-dark);
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-download:hover {
+      background: var(--secondary);
+      color: #fff;
+    }
+
     /* RESPONSIVIDADE */
     @media (max-width: 768px) {
       .sidebar {
@@ -1442,6 +1504,17 @@
             <div class="form-group full-width">
               <label>Observações</label>
               <textarea id="doc-obs" class="form-input" rows="3" placeholder="Informações de renovação, taxas, contatos..."></textarea>
+            </div>
+
+            <div class="form-group full-width">
+              <label>Anexar Documento Digitalizado</label>
+              <input type="file" id="doc-arquivo" class="file-input-hidden" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onchange="handleFileSelect(this)">
+              <div class="file-upload-area" id="file-upload-area" onclick="document.getElementById('doc-arquivo').click()">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <p>Clique para selecionar o arquivo</p>
+                <p style="font-size: 0.72rem;">PDF, JPG, PNG, DOC (até 10MB)</p>
+              </div>
+              <input type="hidden" id="doc-arquivo-url" value="">
             </div>
           </div>
         </div>
@@ -2300,7 +2373,7 @@
       tbody.innerHTML = '';
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 30px; color: var(--text-muted);">Nenhum documento encontrado.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 30px; color: var(--text-muted);">Nenhum documento encontrado.</td></tr>`;
         return;
       }
 
@@ -2320,6 +2393,11 @@
           </td>
           <td>
             <span class="badge ${st.badgeClass}">${st.label}</span>
+          </td>
+          <td>
+            ${doc.arquivo_url 
+              ? '<a href="' + doc.arquivo_url + '" target="_blank" class="btn-download"><i class="fa-solid fa-file-pdf"></i> Ver Anexo</a>'
+              : '<span style="color:var(--text-muted); font-size:0.78rem;">Sem anexo</span>'}
           </td>
           <td style="text-align: right;">
             <button class="btn btn-outline btn-sm" onclick="renovarDocFast('${doc.id}')" title="Renovar +1 Ano">
@@ -2394,6 +2472,23 @@
         document.getElementById('doc-data-emissao').value = editDocObj.data_emissao || '';
         document.getElementById('doc-data-vencimento').value = editDocObj.data_vencimento || '';
         document.getElementById('doc-obs').value = editDocObj.observacoes || '';
+      document.getElementById('doc-arquivo-url').value = editDocObj.arquivo_url || '';
+      selectedDocFile = null;
+      const area = document.getElementById('file-upload-area');
+      if (area) {
+        if (editDocObj.arquivo_url) {
+          area.classList.add('has-file');
+          const fileName = editDocObj.arquivo_url.split('/').pop();
+          area.innerHTML = '<i class="fa-solid fa-file-circle-check"></i>' +
+            '<p class="file-name">' + fileName + '</p>' +
+            '<p style="font-size:0.72rem;">Ja existe anexo - clique para trocar</p>';
+        } else {
+          area.classList.remove('has-file');
+          area.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i>' +
+            '<p>Clique para selecionar o arquivo</p>' +
+            '<p style="font-size: 0.72rem;">PDF, JPG, PNG, DOC (ate 10MB)</p>';
+        }
+      }
       } else {
         title.innerHTML = '<i class="fa-solid fa-file-contract"></i> Novo Documento';
         document.getElementById('doc-data-emissao').value = getRelativeDateStr(0);
@@ -2405,10 +2500,74 @@
 
     function closeDocModal() {
       document.getElementById('modal-doc').classList.remove('active');
+      selectedDocFile = null;
+      document.getElementById('doc-arquivo-url').value = '';
+      const area = document.getElementById('file-upload-area');
+      if (area) {
+        area.classList.remove('has-file');
+        area.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i>' +
+          '<p>Clique para selecionar o arquivo</p>' +
+          '<p style="font-size: 0.72rem;">PDF, JPG, PNG, DOC (ate 10MB)</p>';
+      }
+    }
+
+    let selectedDocFile = null;
+
+    function handleFileSelect(input) {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        alert('Arquivo muito grande! Maximo 10MB.');
+        input.value = '';
+        return;
+      }
+      selectedDocFile = file;
+      const area = document.getElementById('file-upload-area');
+      area.classList.add('has-file');
+      area.innerHTML = '<i class="fa-solid fa-file-circle-check"></i>' +
+        '<p class="file-name">' + file.name + '</p>' +
+        '<p style="font-size:0.72rem;">' + (file.size / 1024).toFixed(0) + ' KB - Clique para trocar</p>';
+    }
+
+    async function uploadDocFile(file, docId) {
+      if (!file) return null;
+      const ext = file.name.split('.').pop();
+      const fileName = 'doc-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6) + '.' + ext;
+      const filePath = 'documentos/' + fileName;
+
+      const { data, error } = await window.supabaseClient
+        .storage
+        .from('documentos')
+        .upload(filePath, file);
+
+      if (error) {
+        console.error('Erro no upload:', error);
+        alert('Erro ao enviar arquivo: ' + error.message);
+        return null;
+      }
+
+      const { data: urlData } = window.supabaseClient
+        .storage
+        .from('documentos')
+        .getPublicUrl(filePath);
+
+      return urlData.publicUrl;
     }
 
     async function handleSaveDoc(e) {
       e.preventDefault();
+      const existingUrl = document.getElementById('doc-arquivo-url').value;
+      let arquivoUrl = existingUrl || null;
+
+      // Se tem arquivo novo selecionado, faz upload
+      if (selectedDocFile) {
+        const docId = document.getElementById('doc-id').value || 'temp';
+        arquivoUrl = await uploadDocFile(selectedDocFile, docId);
+        if (!arquivoUrl && !existingUrl) {
+          if (!confirm('Nao foi possivel enviar o arquivo. Deseja salvar o documento sem anexo?')) return;
+        }
+      }
+
       const doc = {
         id: document.getElementById('doc-id').value,
         tipo: document.getElementById('doc-tipo').value.trim(),
@@ -2418,7 +2577,8 @@
         entidade_emissora: document.getElementById('doc-emissora').value.trim() || null,
         data_emissao: document.getElementById('doc-data-emissao').value || null,
         data_vencimento: document.getElementById('doc-data-vencimento').value,
-        observacoes: document.getElementById('doc-obs').value.trim() || null
+        observacoes: document.getElementById('doc-obs').value.trim() || null,
+        arquivo_url: arquivoUrl
       };
 
       await DataService.saveDocumento(doc);
